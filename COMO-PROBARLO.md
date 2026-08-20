@@ -197,12 +197,15 @@ cd backend && npm test
 # Solo unitarios, sin base de datos
 npm run test:unit
 
-# Frontend: 4 specs end to end (requiere el sistema levantado)
+# Frontend: 4 specs end to end (requiere API, worker y frontend levantados)
 cd ../frontend && npx playwright test
 
 # Verlo clickear en un navegador real
 npx playwright test --headed
 ```
+
+La suite e2e comprueba antes de empezar que la API, el worker y el frontend esten
+corriendo, y falla en un segundo diciendo cual falta en vez de esperar un timeout.
 
 `npm test` prepara la base de datos de tests por su cuenta: la crea si no existe y aplica el
 schema. Solo necesita el contenedor de PostgreSQL levantado.

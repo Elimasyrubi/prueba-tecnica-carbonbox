@@ -7,6 +7,8 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './e2e',
+  // Comprueba que API, worker y frontend esten arriba antes de correr la suite.
+  globalSetup: './e2e/global-setup.ts',
   timeout: 90000,
   expect: { timeout: 30000 },
   fullyParallel: false,
