@@ -76,6 +76,9 @@ API en lugar de como proceso aparte.
 
 ## Como probarlo
 
+> Guia paso a paso para evaluar el sistema, con los casos de error y como comprobar el
+> asincronismo y la idempotencia: **[`COMO-PROBARLO.md`](./COMO-PROBARLO.md)**.
+
 1. Abri http://localhost:3100 y entra a **Nueva carga**.
 2. Arrastra `sample-data.csv` (en la raiz del repo): tiene **55 filas, 50 validas y 5 invalidas
    a proposito**, una por cada tipo de error.
