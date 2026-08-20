@@ -34,12 +34,19 @@ describe('API de uploads (integracion)', () => {
 
   beforeAll(async () => {
     const container = App.buildContainer('integration-test');
+    const config = container.resolve<IConvictProps>('config');
+
+    if (config.queue.driver !== 'memory' || config.storage.driver !== 'local') {
+      throw new Error(
+        'Los tests de integracion requieren QUEUE_DRIVER=memory y STORAGE_DRIVER=local (ver .env.test)',
+      );
+    }
 
     prismaClientFactory = container.resolve<PrismaClientFactory>('prismaClientFactory');
     queue = container.resolve<InMemoryMessageQueue>('messageQueue');
 
     server = FastifyServer.create({
-      config: container.resolve<IConvictProps>('config'),
+      config,
       logger: container.resolve('logger'),
       errorHandler: container.resolve('errorHandler'),
     });

@@ -207,12 +207,16 @@ endpoint.
 ```bash
 cd backend
 npm test                 # 71 tests: unitarios + integracion
-npm run test:unit
-npm run test:integration
+npm run test:unit        # solo unitarios, sin base de datos
+npm run test:integration # solo integracion
 
 cd ../frontend
 npm run test:e2e         # 4 specs de Playwright (requiere el sistema levantado)
 ```
+
+`npm test` prepara solo la base de datos de tests: crea `document_processing_test` si no
+existe, aplica el schema y copia `.env.test` desde la plantilla. Solo necesita el contenedor
+de PostgreSQL levantado.
 
 - **Unitarios**: value objects, maquina de estados del agregado, `CsvParserService` con
   fixtures de todos los casos borde, y handlers con repositorios y puertos fake.
