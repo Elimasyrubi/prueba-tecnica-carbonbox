@@ -1,8 +1,8 @@
-node_modules/
-build/
+/node_modules/
+/build/
 .env
-storage/
-storage-test/
+/storage/
+/storage-test/
 .env.test
-coverage/
+/coverage/
 *.log
