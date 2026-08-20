@@ -4,7 +4,10 @@ import { config as loadDotEnv } from 'dotenv';
 import { IConvictProps } from './IConvictProps';
 
 // Unico punto del sistema que lee process.env (Art. 8 de la constitucion).
-if (process.env.NODE_ENV !== 'production') {
+// En test se prioriza .env.test para no apuntar a la base de desarrollo.
+if (process.env.NODE_ENV === 'test') {
+  loadDotEnv({ path: '.env.test' });
+} else if (process.env.NODE_ENV !== 'production') {
   loadDotEnv();
 }
 

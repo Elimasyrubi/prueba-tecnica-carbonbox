@@ -21,6 +21,7 @@
 | `@aws-sdk/client-s3` / `client-sqs` | ^3 | LocalStack habla el mismo protocolo |
 | `csv-parse` | ^5 | Streaming real (no carga el archivo en RAM) |
 | `uuid` | ^11 | Ids de agregados |
+| `dotenv` | ^16 | convict no lee `.env` por si solo; unico consumidor es `config/index.ts` |
 | `pino` + `pino-pretty` | ^9 | Logging estructurado (producción usa winston; pino es nativo de Fastify y más simple aquí) |
 | `typescript` ^5.8, `ts-node`, `tsx`, `jest` ^30 + `ts-jest`, `eslint`, `prettier` | — | Dev |
 
@@ -57,7 +58,7 @@ services:
   postgres:
     image: postgres:15-alpine
     environment: { POSTGRES_DB: document_processing, POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres }
-    ports: ["5432:5432"]
+    ports: ["5450:5432"]   # 5432 y 5433-5440 ya estan ocupados por otros proyectos en la maquina
     volumes: [postgres_data:/var/lib/postgresql/data]
     healthcheck: { test: ["CMD-SHELL","pg_isready -U postgres"], interval: 5s, retries: 10 }
 
@@ -88,7 +89,7 @@ awslocal sqs create-queue --queue-name file-processing --attributes \
 NODE_ENV=development
 PORT=8000
 CORS_ORIGIN=http://localhost:3000
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/document_processing
+DATABASE_URL=postgresql://postgres:postgres@localhost:5450/document_processing
 STORAGE_DRIVER=s3           # s3 | local
 QUEUE_DRIVER=sqs            # sqs | memory
 AWS_REGION=us-east-1
