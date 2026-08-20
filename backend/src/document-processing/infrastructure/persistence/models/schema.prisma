@@ -1,0 +1,52 @@
+// Prisma schema del bounded context document-processing.
+// Base de datos unica: no hay multi-DB porque hay un solo bounded context.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../../../../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Aggregate root: representa un archivo subido y el estado de su procesamiento.
+model Upload {
+  id               String   @id
+  fileName         String
+  fileUrl          String
+  status           String // PENDING | PROCESSING | COMPLETED | FAILED
+  userId           String
+  totalRows        Int?
+  processedRows    Int?
+  failedRows       Int?
+  errorMessage     String?
+  /// [{ rowNumber, field, reason }] acotado por WORKER_MAX_VALIDATION_ERRORS
+  validationErrors Json?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  activityData ActivityData[]
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+/// Fila valida de datos de actividad extraida de un CSV.
+model ActivityData {
+  id        String   @id
+  uploadId  String
+  /// Numero de fila en el CSV original. Junto a uploadId forma la clave de idempotencia.
+  rowNumber Int
+  category  String
+  amount    Float
+  unit      String
+  date      DateTime
+  createdAt DateTime @default(now())
+
+  upload Upload @relation(fields: [uploadId], references: [id], onDelete: Cascade)
+
+  @@unique([uploadId, rowNumber])
+  @@index([uploadId])
+}
