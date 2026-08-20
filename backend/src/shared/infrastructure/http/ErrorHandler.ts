@@ -47,6 +47,17 @@ export class ErrorHandler {
       return;
     }
 
+    // Peticion mal formada: no es multipart o no trae el campo de archivo.
+    if (error.code === 'FST_INVALID_MULTIPART_CONTENT_TYPE' || error.code === 'FST_FILES_LIMIT') {
+      void reply.status(400).send({
+        error: {
+          code: ErrorCode.MISSING_FILE,
+          message: 'La peticion debe enviarse como multipart/form-data con un campo "file"',
+        },
+      });
+      return;
+    }
+
     // Limite de tamano de @fastify/multipart.
     if (error.code === 'FST_REQ_FILE_TOO_LARGE') {
       void reply.status(400).send({

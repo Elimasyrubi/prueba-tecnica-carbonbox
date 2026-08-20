@@ -50,12 +50,25 @@ export class DocumentProcessingRoutes {
     server.post(
       '/api/v1/uploads',
       {
+        // El body multipart lo consume request.file(), no el parser de Fastify:
+        // el schema de abajo existe solo para documentar el endpoint en Swagger,
+        // asi que se desactiva la validacion de esta ruta (no tiene params ni query).
+        validatorCompiler: () => () => true,
         schema: {
           tags: [TAG],
           summary: 'Subir un archivo CSV',
           description:
             'Recibe un CSV por multipart, lo guarda en el storage, crea el upload en PENDING y encola su procesamiento asincrono.',
           consumes: ['multipart/form-data'],
+          // Sin este body, Swagger UI no muestra el selector de archivo y el
+          // endpoint principal no se puede probar desde /docs.
+          body: {
+            type: 'object',
+            required: ['file'],
+            properties: {
+              file: { type: 'string', format: 'binary', description: 'Archivo CSV a procesar' },
+            },
+          },
           response: {
             201: successEnvelopeSchema(createUploadResultSchema),
             400: errorResponseSchema,
@@ -81,6 +94,7 @@ export class DocumentProcessingRoutes {
           response: {
             200: paginatedEnvelopeSchema(uploadSummarySchema),
             400: errorResponseSchema,
+            500: errorResponseSchema,
           },
         },
       },
@@ -103,6 +117,7 @@ export class DocumentProcessingRoutes {
           description: 'Alimenta el dashboard. Cuenta agrupada en la base de datos, no en memoria.',
           response: {
             200: successEnvelopeSchema(uploadStatsSchema),
+            500: errorResponseSchema,
           },
         },
       },
@@ -123,6 +138,7 @@ export class DocumentProcessingRoutes {
           response: {
             200: successEnvelopeSchema(uploadSummarySchema),
             404: errorResponseSchema,
+            500: errorResponseSchema,
           },
         },
       },
@@ -149,7 +165,9 @@ export class DocumentProcessingRoutes {
           },
           response: {
             200: paginatedEnvelopeSchema(activityDataSchema),
+            400: errorResponseSchema,
             404: errorResponseSchema,
+            500: errorResponseSchema,
           },
         },
       },

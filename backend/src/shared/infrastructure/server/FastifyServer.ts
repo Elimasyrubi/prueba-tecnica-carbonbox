@@ -67,6 +67,17 @@ export class FastifyServer {
       this.#dependencies.errorHandler.handle(error as FastifyError, request, reply);
     });
 
+    // Una ruta inexistente tambien responde con el envelope { error: { code, message } },
+    // para que el cliente no tenga que manejar dos formas distintas de error.
+    this.#instance.setNotFoundHandler((request, reply) => {
+      void reply.status(404).send({
+        error: {
+          code: 'ROUTE_NOT_FOUND',
+          message: `La ruta ${request.method} ${request.url} no existe`,
+        },
+      });
+    });
+
     this.#instance.get('/health', { schema: { hide: true } }, async () => ({
       status: 'ok',
       environment: config.env,

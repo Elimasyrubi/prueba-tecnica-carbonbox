@@ -30,5 +30,10 @@ export type CsvChunkHandler = (chunk: CsvChunk) => Promise<void>;
  * clasificados; nunca carga el archivo entero en memoria.
  */
 export interface ICsvParserService {
+  /**
+   * Cuenta las filas de datos sin construir entidades. Se usa para conocer el
+   * denominador del progreso antes de empezar a procesar.
+   */
+  countRows(stream: Readable): Promise<number>;
   parse(stream: Readable, onChunk: CsvChunkHandler): Promise<CsvParseOutcome>;
 }

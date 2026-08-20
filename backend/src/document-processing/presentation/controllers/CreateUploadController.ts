@@ -13,6 +13,13 @@ type Dependencies = {
 };
 
 /**
+ * Tipos que los navegadores y clientes HTTP mandan para un CSV. Se excluye
+ * application/octet-stream a proposito: es lo que llega cuando alguien renombra
+ * un binario a .csv.
+ */
+const ACCEPTED_MIME_TYPES = ['text/csv', 'application/csv', 'text/plain', 'application/vnd.ms-excel'];
+
+/**
  * Controller fino: arma el command, delega y traduce el Either.
  * Sin try/catch y sin una sola regla de negocio (Art. 1 y Art. 3).
  */
@@ -31,6 +38,10 @@ export class CreateUploadController extends BaseController {
   public async handle(file: MultipartFile | undefined): Promise<IHttpResponse<CreateUploadResult>> {
     if (file === undefined) {
       return this.fromDomainError(InvalidFileError.missing());
+    }
+
+    if (!ACCEPTED_MIME_TYPES.includes(file.mimetype)) {
+      return this.fromDomainError(InvalidFileError.invalidMimeType(file.filename, file.mimetype));
     }
 
     const content = await file.toBuffer();

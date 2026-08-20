@@ -124,3 +124,33 @@ describe('CsvParserService', () => {
     expect(outcome.validRows).toBe(2);
   });
 });
+
+describe('CsvParserService.countRows', () => {
+  it('cuenta las filas de datos sin incluir la cabecera', async () => {
+    const content = [HEADER, 'Electricity,1,kWh,2024-01-01', 'Water,2,m3,2024-01-02', 'Waste,3,kg,2024-01-03'].join('\n');
+
+    const total = await buildParser().countRows(streamOf(content));
+
+    expect(total).toBe(3);
+  });
+
+  it('cuenta tambien las filas invalidas: son parte del total del archivo', async () => {
+    const content = [HEADER, 'Electricity,-1,kWh,2024-01-01', 'Water,2,m3,2024-01-02'].join('\n');
+
+    const total = await buildParser().countRows(streamOf(content));
+
+    expect(total).toBe(2);
+  });
+
+  it('se detiene en el limite de filas configurado', async () => {
+    const rows = Array.from({ length: 20 }, () => 'Electricity,1,kWh,2024-01-01');
+
+    const total = await buildParser({ maxRows: 5 }).countRows(streamOf([HEADER, ...rows].join('\n')));
+
+    expect(total).toBe(5);
+  });
+
+  it('devuelve cero para un archivo con solo cabecera', async () => {
+    expect(await buildParser().countRows(streamOf(HEADER))).toBe(0);
+  });
+});

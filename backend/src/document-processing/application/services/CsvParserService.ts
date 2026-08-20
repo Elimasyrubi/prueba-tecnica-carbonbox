@@ -36,6 +36,33 @@ export class CsvParserService implements ICsvParserService {
     return new CsvParserService(dependencies);
   }
 
+  /**
+   * Pasada previa y barata: solo cuenta filas. Cuesta una lectura extra del
+   * archivo (tope 5 MB) a cambio de que la UI tenga barra de progreso real.
+   */
+  public async countRows(stream: Readable): Promise<number> {
+    const parser = stream.pipe(
+      parse({
+        columns: (header: string[]) => this.#validateHeader(header),
+        skip_empty_lines: true,
+        trim: true,
+        relax_column_count: true,
+      }),
+    );
+
+    let rows = 0;
+
+    for await (const _record of parser as AsyncIterable<RawRecord>) {
+      rows += 1;
+
+      if (rows >= this.#dependencies.maxRows) {
+        break;
+      }
+    }
+
+    return rows;
+  }
+
   public async parse(stream: Readable, onChunk: CsvChunkHandler): Promise<CsvParseOutcome> {
     const parser = stream.pipe(
       parse({

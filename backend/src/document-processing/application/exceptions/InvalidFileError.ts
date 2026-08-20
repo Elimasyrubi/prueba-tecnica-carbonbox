@@ -2,7 +2,11 @@ import { DomainError, ErrorMetadata } from '../../../shared/domain/errors/Domain
 import { ErrorCode } from '../../../shared/domain/errors/ErrorCode';
 
 type Context = {
-  readonly code: ErrorCode.EMPTY_FILE | ErrorCode.FILE_TOO_LARGE | ErrorCode.MISSING_FILE;
+  readonly code:
+    | ErrorCode.EMPTY_FILE
+    | ErrorCode.FILE_TOO_LARGE
+    | ErrorCode.MISSING_FILE
+    | ErrorCode.INVALID_FILE_TYPE;
   readonly reason: string;
   readonly fileName?: string;
 };
@@ -20,6 +24,14 @@ export class InvalidFileError extends DomainError {
     return new InvalidFileError({
       code: ErrorCode.MISSING_FILE,
       reason: 'La peticion no incluye ningun archivo',
+    });
+  }
+
+  public static invalidMimeType(fileName: string, mimeType: string): InvalidFileError {
+    return new InvalidFileError({
+      code: ErrorCode.INVALID_FILE_TYPE,
+      reason: `El tipo de contenido "${mimeType}" no corresponde a un CSV`,
+      fileName,
     });
   }
 

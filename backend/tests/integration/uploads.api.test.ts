@@ -107,6 +107,43 @@ describe('API de uploads (integracion)', () => {
     expect(response.statusCode).toBe(400);
   });
 
+  it('POST /uploads rechaza un binario renombrado a .csv por su mimetype', async () => {
+    const form = new FormData();
+    form.append('file', Buffer.from([0x7f, 0x45, 0x4c, 0x46, 0x02]), {
+      filename: 'falso.csv',
+      contentType: 'application/octet-stream',
+    });
+
+    const response = await instance.inject({
+      method: 'POST',
+      url: '/api/v1/uploads',
+      payload: form.getBuffer(),
+      headers: form.getHeaders(),
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json<{ error: { code: string } }>().error.code).toBe('INVALID_FILE_TYPE');
+  });
+
+  it('POST /uploads devuelve 400 si la peticion no es multipart', async () => {
+    const response = await instance.inject({
+      method: 'POST',
+      url: '/api/v1/uploads',
+      payload: { hola: 'mundo' },
+      headers: { 'content-type': 'application/json' },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json<{ error: { code: string } }>().error.code).toBe('MISSING_FILE');
+  });
+
+  it('una ruta inexistente responde con el mismo envelope de error', async () => {
+    const response = await instance.inject({ method: 'GET', url: '/api/v1/no-existe' });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json<{ error: { code: string } }>().error.code).toBe('ROUTE_NOT_FOUND');
+  });
+
   it('GET /uploads/:id devuelve 404 con codigo UPLOAD_NOT_FOUND', async () => {
     const response = await instance.inject({ method: 'GET', url: '/api/v1/uploads/no-existe' });
 

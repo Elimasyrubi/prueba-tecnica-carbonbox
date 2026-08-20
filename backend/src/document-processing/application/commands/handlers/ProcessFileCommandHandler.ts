@@ -60,7 +60,18 @@ export class ProcessFileCommandHandler implements ICommandHandler<ProcessFileCom
       return Right.create(this.#buildSkippedResult(upload));
     }
 
-    const markProcessingResult = upload.markProcessing();
+    // Pasada previa para conocer el total de filas: sin denominador la UI no
+    // puede pintar progreso mientras el upload esta en PROCESSING.
+    let totalRows: number | undefined;
+
+    try {
+      const countingStream = await this.#dependencies.fileStorage.getStream(fileKey);
+      totalRows = await this.#dependencies.csvParserService.countRows(countingStream);
+    } catch (error) {
+      return this.#failBeforeProcessing(upload, uploadId, error);
+    }
+
+    const markProcessingResult = upload.markProcessing(totalRows);
 
     if (markProcessingResult.isLeft()) {
       return Left.create(markProcessingResult.value);
@@ -69,6 +80,30 @@ export class ProcessFileCommandHandler implements ICommandHandler<ProcessFileCom
     await this.#dependencies.uploadRepository.save(upload);
 
     return this.#processFile(upload, uploadId, fileKey);
+  }
+
+  /**
+   * El archivo no se pudo leer o su cabecera es invalida: el upload queda
+   * FAILED y el mensaje se ackea, porque reintentarlo daria el mismo error.
+   */
+  async #failBeforeProcessing(
+    upload: Upload,
+    uploadId: string,
+    error: unknown,
+  ): Promise<IEither<DomainError, ProcessFileResult>> {
+    const reason = error instanceof Error ? error.message : 'No se pudo leer el archivo';
+
+    this.#dependencies.logger.error('Fallo la lectura previa del archivo', { uploadId, error: reason });
+
+    const markFailedResult = upload.markFailed(reason);
+
+    if (markFailedResult.isLeft()) {
+      return Left.create(markFailedResult.value);
+    }
+
+    await this.#dependencies.uploadRepository.save(upload);
+
+    return Right.create(this.#buildResult(upload, 0, 0, 0));
   }
 
   async #processFile(
@@ -117,6 +152,22 @@ export class ProcessFileCommandHandler implements ICommandHandler<ProcessFileCom
         await this.#dependencies.uploadRepository.save(upload);
       });
 
+      if (outcome.truncated) {
+        // Nunca se descartan filas en silencio: queda registrado y visible en la UI.
+        const truncationNotice = {
+          rowNumber: outcome.totalRows + 1,
+          field: 'file',
+          reason: `El archivo supera el limite de ${outcome.totalRows} filas: las filas restantes no se procesaron`,
+        };
+
+        validationErrors.unshift(truncationNotice);
+
+        this.#dependencies.logger.warn('Archivo truncado por superar el limite de filas', {
+          uploadId,
+          limit: outcome.totalRows,
+        });
+      }
+
       return this.#finish(upload, uploadId, outcome.totalRows, insertedRows, failedRows, validationErrors);
     } catch (error) {
       // Unico try/catch: traduce el fallo del borde de infraestructura
@@ -131,11 +182,17 @@ export class ProcessFileCommandHandler implements ICommandHandler<ProcessFileCom
         validationErrors,
       });
 
-      if (markFailedResult.isRight()) {
-        await this.#dependencies.uploadRepository.save(upload);
+      // Si el fallo quedo registrado en el agregado, el mensaje esta atendido:
+      // se devuelve Right para que el worker lo ackee en vez de reintentar algo
+      // que va a fallar igual. Solo se propaga Left si ni siquiera se pudo
+      // persistir el fallo, que si merece reintento.
+      if (markFailedResult.isLeft()) {
+        return Left.create(FileProcessingError.create({ uploadId, reason, cause: error }));
       }
 
-      return Left.create(FileProcessingError.create({ uploadId, reason, cause: error }));
+      await this.#dependencies.uploadRepository.save(upload);
+
+      return Right.create(this.#buildResult(upload, upload.toPrimitives().totalRows ?? 0, insertedRows, failedRows));
     }
   }
 
