@@ -2,7 +2,7 @@
 
 - **ID**: 001-document-processing
 - **Fecha**: 2026-08-20
-- **Estado**: ready-to-implement
+- **Estado**: done
 - **Bounded context**: `document-processing` (único)
 - **Repos**: `backend/` (Fastify+Prisma+Awilix), `frontend/` (Next.js 15 App Router)
 - **Fuente**: `../../PRUEBA-TECNICA-FULLSTACK.md`
