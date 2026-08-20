@@ -1,0 +1,9 @@
+node_modules
+build
+storage
+storage-test
+coverage
+tests
+.env
+.env.test
+*.log
