@@ -58,8 +58,9 @@ export class ActivityDate extends ValueObject<Props> {
     return Right.create(new ActivityDate({ value: parsed }));
   }
 
+  /** Copia defensiva: Date es mutable y el VO debe ser inmutable de verdad. */
   public getValue(): Date {
-    return this.props.value;
+    return new Date(this.props.value.getTime());
   }
 
   public toISODateString(): string {

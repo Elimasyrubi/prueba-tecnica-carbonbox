@@ -1,6 +1,7 @@
 import { AggregateRoot } from '../../../shared/domain/AggregateRoot';
 import { IEither, Left, Right } from '../../../shared/domain/Either';
 import { FileName } from '../value-objects/FileName';
+import { InvalidCompletionSummaryError } from '../errors/InvalidCompletionSummaryError';
 import { InvalidStatusTransitionError } from '../errors/InvalidStatusTransitionError';
 import { UploadStatus, UploadStatusEnum } from '../value-objects/UploadStatus';
 
@@ -100,9 +101,10 @@ export class Upload extends AggregateRoot<UploadPrimitives> {
       processedRows: primitives.processedRows,
       failedRows: primitives.failedRows,
       errorMessage: primitives.errorMessage,
-      validationErrors: primitives.validationErrors,
-      createdAt: primitives.createdAt,
-      updatedAt: primitives.updatedAt,
+      validationErrors:
+        primitives.validationErrors === null ? null : primitives.validationErrors.map((detail) => ({ ...detail })),
+      createdAt: new Date(primitives.createdAt.getTime()),
+      updatedAt: new Date(primitives.updatedAt.getTime()),
     });
   }
 
@@ -145,8 +147,66 @@ export class Upload extends AggregateRoot<UploadPrimitives> {
     return Right.create(undefined);
   }
 
-  /** PROCESSING -> COMPLETED con el resumen del procesamiento. */
-  public markCompleted(summary: CompletionSummary): IEither<InvalidStatusTransitionError, void> {
+  /**
+   * Avance parcial mientras se procesa: alimenta la barra de progreso de la UI
+   * sin cerrar el upload. Solo tiene sentido en PROCESSING.
+   */
+  public recordProgress(progress: {
+    readonly processedRows: number;
+    readonly failedRows: number;
+    readonly validationErrors?: readonly ValidationErrorDetail[];
+  }): IEither<InvalidStatusTransitionError, void> {
+    if (!this.#props.status.isProcessing()) {
+      return Left.create(
+        InvalidStatusTransitionError.create({
+          from: this.#props.status.getValue(),
+          to: UploadStatusEnum.PROCESSING,
+        }),
+      );
+    }
+
+    this.#props.processedRows = progress.processedRows;
+    this.#props.failedRows = progress.failedRows;
+
+    if (progress.validationErrors !== undefined && progress.validationErrors.length > 0) {
+      this.#props.validationErrors = progress.validationErrors.map((detail) => ({ ...detail }));
+    }
+
+    this.#touch();
+
+    return Right.create(undefined);
+  }
+
+  /**
+   * PROCESSING -> COMPLETED con el resumen del procesamiento.
+   * Invariante del spec: un upload sin ninguna fila valida NO se completa,
+   * corresponde markFailed. La regla vive aqui, no en el handler (Art. 4).
+   */
+  public markCompleted(
+    summary: CompletionSummary,
+  ): IEither<InvalidStatusTransitionError | InvalidCompletionSummaryError, void> {
+    if (summary.processedRows <= 0) {
+      return Left.create(
+        InvalidCompletionSummaryError.create({
+          reason: 'Un upload sin filas validas no puede completarse, debe marcarse como fallido',
+          totalRows: summary.totalRows,
+          processedRows: summary.processedRows,
+          failedRows: summary.failedRows,
+        }),
+      );
+    }
+
+    if (summary.processedRows + summary.failedRows > summary.totalRows) {
+      return Left.create(
+        InvalidCompletionSummaryError.create({
+          reason: 'Las filas procesadas y fallidas no pueden superar el total de filas',
+          totalRows: summary.totalRows,
+          processedRows: summary.processedRows,
+          failedRows: summary.failedRows,
+        }),
+      );
+    }
+
     const nextStatusOrError = this.#props.status.transitionTo(UploadStatusEnum.COMPLETED);
 
     if (nextStatusOrError.isLeft()) {
@@ -157,7 +217,8 @@ export class Upload extends AggregateRoot<UploadPrimitives> {
     this.#props.totalRows = summary.totalRows;
     this.#props.processedRows = summary.processedRows;
     this.#props.failedRows = summary.failedRows;
-    this.#props.validationErrors = summary.validationErrors.length > 0 ? summary.validationErrors : null;
+    this.#props.validationErrors =
+      summary.validationErrors.length > 0 ? summary.validationErrors.map((detail) => ({ ...detail })) : null;
     this.#props.errorMessage = null;
     this.#touch();
 
@@ -184,7 +245,7 @@ export class Upload extends AggregateRoot<UploadPrimitives> {
       this.#props.failedRows = summary.failedRows ?? this.#props.failedRows;
 
       if (summary.validationErrors !== undefined && summary.validationErrors.length > 0) {
-        this.#props.validationErrors = summary.validationErrors;
+        this.#props.validationErrors = summary.validationErrors.map((detail) => ({ ...detail }));
       }
     }
 
@@ -193,6 +254,7 @@ export class Upload extends AggregateRoot<UploadPrimitives> {
     return Right.create(undefined);
   }
 
+  /** Devuelve copias: Date y array son mutables y filtrarian el estado interno. */
   public override toPrimitives(): UploadPrimitives {
     return {
       id: this.#props.id,
@@ -204,9 +266,12 @@ export class Upload extends AggregateRoot<UploadPrimitives> {
       processedRows: this.#props.processedRows,
       failedRows: this.#props.failedRows,
       errorMessage: this.#props.errorMessage,
-      validationErrors: this.#props.validationErrors,
-      createdAt: this.#props.createdAt,
-      updatedAt: this.#props.updatedAt,
+      validationErrors:
+        this.#props.validationErrors === null
+          ? null
+          : this.#props.validationErrors.map((detail) => ({ ...detail })),
+      createdAt: new Date(this.#props.createdAt.getTime()),
+      updatedAt: new Date(this.#props.updatedAt.getTime()),
     };
   }
 

@@ -31,9 +31,15 @@ export class UploadStatus extends ValueObject<Props> {
     super(props);
   }
 
-  /** Rehidrata desde persistencia. No revalida: el dato ya paso por create(). */
+  /**
+   * Rehidrata desde persistencia. La columna es un String en la base, asi que
+   * un valor corrupto es representable: se degrada a FAILED en vez de construir
+   * un VO que reviente al consultar la tabla de transiciones.
+   */
   public static fromPrimitive(value: string): UploadStatus {
-    return new UploadStatus({ value: value as UploadStatusEnum });
+    const isKnownStatus = Object.values(UploadStatusEnum).includes(value as UploadStatusEnum);
+
+    return new UploadStatus({ value: isKnownStatus ? (value as UploadStatusEnum) : UploadStatusEnum.FAILED });
   }
 
   public static create(value: string): IEither<InvalidUploadStatusError, UploadStatus> {
@@ -55,7 +61,7 @@ export class UploadStatus extends ValueObject<Props> {
   }
 
   public isTerminal(): boolean {
-    return TRANSITIONS[this.props.value].length === 0;
+    return this.#allowedTransitions().length === 0;
   }
 
   public isPending(): boolean {
@@ -71,7 +77,11 @@ export class UploadStatus extends ValueObject<Props> {
   }
 
   public canTransitionTo(next: UploadStatusEnum): boolean {
-    return TRANSITIONS[this.props.value].includes(next);
+    return this.#allowedTransitions().includes(next);
+  }
+
+  #allowedTransitions(): readonly UploadStatusEnum[] {
+    return TRANSITIONS[this.props.value] ?? [];
   }
 
   public transitionTo(next: UploadStatusEnum): IEither<InvalidStatusTransitionError, UploadStatus> {

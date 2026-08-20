@@ -50,3 +50,13 @@ describe('UploadStatus', () => {
     expect(failed.transitionTo(UploadStatusEnum.PROCESSING).isLeft()).toBe(true);
   });
 });
+
+describe('UploadStatus.fromPrimitive con datos corruptos', () => {
+  it('degrada a FAILED en vez de construir un estado que rompa las transiciones', () => {
+    const status = UploadStatus.fromPrimitive('ARCHIVED');
+
+    expect(status.getValue()).toBe(UploadStatusEnum.FAILED);
+    expect(status.isTerminal()).toBe(true);
+    expect(status.canTransitionTo(UploadStatusEnum.PROCESSING)).toBe(false);
+  });
+});

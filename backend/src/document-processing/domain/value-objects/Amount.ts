@@ -6,6 +6,10 @@ type Props = {
   readonly value: number;
 };
 
+// Decimal con signo opcional y notacion cientifica. Excluye hexadecimal,
+// binario y octal, que Number() aceptaria y no tienen sentido en un CSV.
+const DECIMAL_NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+
 /** Cantidad de actividad: numero finito estrictamente positivo. */
 export class Amount extends ValueObject<Props> {
   private constructor(props: Props) {
@@ -23,6 +27,21 @@ export class Amount extends ValueObject<Props> {
     if (raw === '' || raw === null || raw === undefined) {
       return Left.create(
         InvalidActivityFieldError.create({ field: 'amount', reason: 'La cantidad es obligatoria' }),
+      );
+    }
+
+    if (typeof raw === 'string' && !DECIMAL_NUMBER.test(raw)) {
+      return Left.create(
+        InvalidActivityFieldError.create({
+          field: 'amount',
+          reason: `"${String(value)}" no es un numero valido`,
+        }),
+      );
+    }
+
+    if (typeof raw !== 'string' && typeof raw !== 'number') {
+      return Left.create(
+        InvalidActivityFieldError.create({ field: 'amount', reason: 'La cantidad no es un numero' }),
       );
     }
 

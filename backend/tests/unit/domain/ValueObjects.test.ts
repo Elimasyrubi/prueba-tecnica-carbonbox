@@ -85,3 +85,38 @@ describe('Category y Unit', () => {
     expect(Unit.create('   ').isLeft()).toBe(true);
   });
 });
+
+describe('Endurecimiento tras la revision de F1', () => {
+  it('FileName rechaza traversal codificado y caracteres de control', () => {
+    expect(FileName.create('%2e%2e%2fetc%2fpasswd.csv').isLeft()).toBe(true);
+    expect(FileName.create('x%00.csv').isLeft()).toBe(true);
+    expect(FileName.create('mal\nnombre.csv').isLeft()).toBe(true);
+    expect(FileName.create('.csv').isLeft()).toBe(true);
+  });
+
+  it('FileName acepta la extension en mayusculas', () => {
+    expect(FileName.create('DATOS.CSV').isRight()).toBe(true);
+  });
+
+  it('Amount rechaza hexadecimal, binario y octal', () => {
+    expect(Amount.create('0x10').isLeft()).toBe(true);
+    expect(Amount.create('0b101').isLeft()).toBe(true);
+    expect(Amount.create('0o17').isLeft()).toBe(true);
+  });
+
+  it('Amount acepta notacion cientifica y decimales sin cero inicial', () => {
+    expect(Amount.create('1e5').isRight()).toBe(true);
+    expect(Amount.create('.5').isRight()).toBe(true);
+  });
+
+  it('ActivityDate devuelve una copia y no se puede mutar desde fuera', () => {
+    const result = ActivityDate.create('2024-01-15');
+    if (result.isLeft()) {
+      throw new Error('fixture invalido');
+    }
+
+    result.value.getValue().setUTCFullYear(1900);
+
+    expect(result.value.toISODateString()).toBe('2024-01-15');
+  });
+});

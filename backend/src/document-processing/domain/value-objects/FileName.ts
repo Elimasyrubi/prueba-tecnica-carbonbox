@@ -9,6 +9,9 @@ type Props = {
 const MAX_LENGTH = 255;
 const CSV_EXTENSION = '.csv';
 const PATH_SEPARATORS = ['/', '\\', '..'];
+// Whitelist: cierra traversal codificado (%2e%2e%2f), NUL, saltos de linea y
+// caracteres de control de direccion que permiten spoofing visual del nombre.
+const ALLOWED_CHARACTERS = /^[A-Za-z0-9._ ()-]+$/;
 
 /**
  * Nombre de archivo aceptado por el sistema: no vacio, extension .csv y
@@ -50,6 +53,21 @@ export class FileName extends ValueObject<Props> {
           value: trimmed,
           reason: 'El nombre de archivo no puede contener separadores de ruta',
         }),
+      );
+    }
+
+    if (!ALLOWED_CHARACTERS.test(trimmed)) {
+      return Left.create(
+        InvalidFileNameError.create({
+          value: trimmed,
+          reason: 'El nombre de archivo contiene caracteres no permitidos',
+        }),
+      );
+    }
+
+    if (trimmed.length <= CSV_EXTENSION.length) {
+      return Left.create(
+        InvalidFileNameError.create({ value: trimmed, reason: 'El nombre de archivo no puede ser solo la extension' }),
       );
     }
 
