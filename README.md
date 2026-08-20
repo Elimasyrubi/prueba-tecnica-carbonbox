@@ -137,6 +137,8 @@ debe cumplir `YYYY-MM-DD`. Una fila invalida no detiene el proceso: se cuenta en
 - `docs/flujo-sistema.md` — secuencia completa y maquina de estados del agregado.
 - `docs/arquitectura-aws.md` — despliegue en AWS (VPC, ALB, ECS, RDS, S3, SQS + DLQ, CloudWatch).
 - `docs/localstack.md` — S3, SQS y LocalStack explicados desde cero.
+- [`backend/README.md`](./backend/README.md) y [`frontend/README.md`](./frontend/README.md) —
+  stack, comandos y puntos destacados de cada proyecto.
 
 ### Bounded context
 
@@ -234,7 +236,7 @@ de PostgreSQL levantado.
 
 ```
 prueba-tecnica-carbonbox/
-├── backend/            # Node + TypeScript + Fastify + Prisma + Awilix
+├── backend/            # Node + TypeScript + Fastify + Prisma + Awilix  (README propio)
 │   ├── src/
 │   │   ├── main/                    # bootstrap y composition root
 │   │   ├── workers/                 # worker de procesamiento
@@ -242,7 +244,7 @@ prueba-tecnica-carbonbox/
 │   │   ├── shared/                  # Either, errores, buses, http, DI
 │   │   └── document-processing/     # el bounded context
 │   └── tests/                       # unit + integration
-├── frontend/           # Next.js 15 App Router + React Query + Tailwind
+├── frontend/           # Next.js 15 App Router + React Query + Tailwind  (README propio)
 │   ├── src/app/                     # rutas
 │   ├── src/features/document-processing/
 │   └── e2e/                         # Playwright
