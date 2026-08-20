@@ -5,6 +5,7 @@ import { CommandBus } from '../shared/application/buses/CommandBus';
 import { CreateUploadCommand } from '../document-processing/application/commands/objects/CreateUploadCommand';
 import { CreateUploadCommandHandler } from '../document-processing/application/commands/handlers/CreateUploadCommandHandler';
 import { CreateUploadController } from '../document-processing/presentation/controllers/CreateUploadController';
+import { CsvParserService } from '../document-processing/application/services/CsvParserService';
 import { DocumentProcessingModule } from '../document-processing/infrastructure/dependency-injection/DocumentProcessingModule';
 import { DocumentProcessingRoutes } from '../document-processing/presentation/routes/DocumentProcessingRoutes';
 import { ErrorHandler } from '../shared/infrastructure/http/ErrorHandler';
@@ -18,6 +19,8 @@ import { GetUploadStatsQueryHandler } from '../document-processing/application/q
 import { IConvictProps } from '../config/IConvictProps';
 import { ListUploadsController } from '../document-processing/presentation/controllers/ListUploadsController';
 import { ListUploadsQueryHandler } from '../document-processing/application/queries/handlers/ListUploadsQueryHandler';
+import { ProcessFileCommand } from '../document-processing/application/commands/objects/ProcessFileCommand';
+import { ProcessFileCommandHandler } from '../document-processing/application/commands/handlers/ProcessFileCommandHandler';
 import { QueryBus } from '../shared/application/buses/QueryBus';
 import { UploadQueryMapper } from '../document-processing/application/queries/handlers/UploadQueryMapper';
 import {
@@ -72,6 +75,13 @@ export class App {
         }),
       ).singleton(),
       uploadQueryMapper: asFunction(() => UploadQueryMapper.create()).singleton(),
+      csvParserService: asFunction(() =>
+        CsvParserService.create({
+          maxRows: config.upload.maxRows,
+          chunkSize: config.worker.insertChunkSize,
+          maxErrorsStored: config.worker.maxValidationErrorsStored,
+        }),
+      ).singleton(),
       defaultUserId: asValue(DEFAULT_USER_ID),
     });
 
@@ -112,6 +122,16 @@ export class App {
           maxBytes: config.upload.maxBytes,
         }),
       ).singleton(),
+      processFileCommandHandler: asFunction(() =>
+        ProcessFileCommandHandler.create({
+          uploadRepository: container.resolve('uploadRepository'),
+          activityDataRepository: container.resolve('activityDataRepository'),
+          fileStorage: container.resolve('fileStorage'),
+          csvParserService: container.resolve('csvParserService'),
+          logger: container.resolve('logger'),
+          maxValidationErrorsStored: config.worker.maxValidationErrorsStored,
+        }),
+      ).singleton(),
       getUploadByIdQueryHandler: asFunction(() =>
         GetUploadByIdQueryHandler.create({
           uploadRepository: container.resolve('uploadRepository'),
@@ -139,6 +159,7 @@ export class App {
       commandBus: asFunction(() => {
         const bus = CommandBus.create();
         bus.register(CreateUploadCommand.NAME, container.resolve('createUploadCommandHandler'));
+        bus.register(ProcessFileCommand.NAME, container.resolve('processFileCommandHandler'));
         return bus;
       }).singleton(),
       queryBus: asFunction(() => {
